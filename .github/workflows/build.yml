@@ -1,0 +1,38 @@
+name: Build Gekko
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak zip (otomatis cari zip di repo)
+        run: |
+          ZIP=$(ls gekko-source*.zip | sort -V | tail -n 1)
+          echo "Pakai: $ZIP"
+          unzip -o "$ZIP" -d proj
+          DIR=$(dirname "$(find proj -maxdepth 3 -name build.gradle | head -n 1)")
+          echo "PROJ_DIR=$DIR" >> "$GITHUB_ENV"
+          echo "Project di: $DIR"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.1'
+
+      - name: Build
+        working-directory: ${{ env.PROJ_DIR }}
+        run: gradle build --no-configuration-cache
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gekko-jar
+          path: ${{ env.PROJ_DIR }}/build/libs/*.jar
